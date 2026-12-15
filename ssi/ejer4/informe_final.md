@@ -9,8 +9,8 @@ Metasploit y documentar el proceso. El binario asignado, `irc2.64.bin`, es un
 ELF64 estático, no PIE y con símbolos, que presta servicio en
 `10.6.31.40:4207` (puerto `42XX` del grupo SSI07).
 
-Las cuatro fases se completaron. Los vectores de las partes 2 y 3 se validaron
-contra el servicio real; la explotación permitió ejecutar una shell y recuperar
+Las cuatro fases se completaron. Los vectores de la parte 2 se validaron
+contra el servicio real, la explotación permitió ejecutar una shell y recuperar
 la flag del grupo:
 
 ```text
@@ -18,8 +18,7 @@ trabajo{fd9163b098c57555d01748e1c8838224}
 ```
 
 Este documento describe la metodología, las decisiones técnicas y los
-problemas encontrados. Los detalles operativos y los comandos exactos se
-conservan en los `README.md` de cada apartado (`ejer1`, `ejer2`, `ejer3`).
+problemas encontrados
 
 ## 2. Entorno y metodología
 
@@ -29,11 +28,6 @@ El laboratorio utilizó dos máquinas con conectividad distinta:
   análisis, pero sin ruta hacia `10.6.31.40`.
 - `XUBUNTU24-0051`, con Python 3 y conectividad tanto hacia el servicio como
   hacia eim. Su dirección IP cambia entre sesiones del laboratorio.
-
-El servicio corre en un contenedor (`172.18.0.2`) y la única traducción de
-puertos publicada es `10.6.31.40:4207 -> 172.18.0.2:42007`. El contenedor no
-tiene salida hacia el exterior, un dato decisivo para elegir el tipo de
-payload en la tercera parte.
 
 La metodología fue incremental:
 
@@ -60,8 +54,7 @@ control de usuarios duplicados, CRUD de jugadores, búsqueda por nombre o
 posición, ordenación por goles, filtrado y cálculo del jugador más efectivo.
 Los usuarios y jugadores persisten en `users.dat` y `players.dat`.
 
-La función `win()` lee `./flag.txt` y muestra su contenido, pero no se invoca
-desde ningún menú. Su única finalidad es ser el objetivo del
+La función `win()` lee `./flag.txt` y muestra su contenido, pero no se invoca desde ningún menú. Su única finalidad es ser el objetivo del
 desbordamiento.
 
 ### 3.2. Vulnerabilidad y offset
@@ -88,7 +81,7 @@ el contenido de `flag.txt`.
 
 - La primera compilación en 32 bits falló por falta de cabeceras multilib.
   Se documentó el comando y se añadió un `Makefile` reproducible.
-- `gets()` ya no se declara en `<stdio.h>` con gcc moderno; fue necesario
+- `gets()` ya no se declara en `<stdio.h>` con gcc moderno, fue necesario
   `-Wno-implicit-function-declaration`, manteniendo la función por ser la
   vulnerabilidad pedida.
 - El offset depende del compilador y de los flags. Se fijó el valor `68` para
@@ -135,11 +128,11 @@ convierte a mayúsculas.
 **`USER` + `NICK` + `QUIT` en un solo envío.** Después de un `NICK` válido, el
 programa pone `stdin` en no bloqueante. Si el bucle no encuentra datos ya
 bufferizados, `fgets` devuelve `NULL` por `EAGAIN` y entra en un camino de
-`sleep(1)` y reintento; el `QUIT` que llega después ya no se consume de forma
+`sleep(1)` y reintento, el `QUIT` que llega después ya no se consume de forma
 fiable y el intento termina sin alcanzar el `ret`. Enviando las tres líneas
 en un único `sendall`, el primer `fgets` deja el resto en el buffer de stdio.
 Cuando se consume `QUIT`, el programa restaura `stdin` a bloqueante y salta
-al epílogo; solo entonces el `ret` contaminado entra en `execute_cmd + 1`.
+al epílogo, solo entonces el `ret` contaminado entra en `execute_cmd + 1`.
 Así la shell arranca con el descriptor 0 bloqueante y puede leer comandos. El
 envío completo ocupa 233 bytes, por debajo del buffer global de 384 bytes.
 
@@ -148,14 +141,14 @@ envío completo ocupa 233 bytes, por debajo del buffer global de 384 bytes.
 `exploit.py` no tiene dependencias externas. Acepta IP y puerto, construye el
 payload, envía el bloque completo, espera a que arranque la shell y ejecuta
 una secuencia de búsqueda de flag entre marcadores. Prueba primero
-`/flag/flag.txt` y después `/flags/<usuario>_flag.txt`; en el contenedor real
+`/flag/flag.txt` y después `/flags/<usuario>_flag.txt`, en el contenedor real
 la flag está en `/flags/ssi07_flag.txt`. Si no encuentra esas rutas, busca
 ficheros de `/flags` propiedad del usuario del servicio, evitando leer flags
 de otros grupos.
 
 La prueba local con `socat` recuperó una flag de prueba. El vector de esta
 parte (desbordamiento de `NICK` y retorno a `execute_cmd + 1`) es el mismo
-que explota el módulo de la Parte 3; con él se obtuvo shell contra el
+que explota el módulo de la Parte 3, con él se obtuvo shell contra el
 servicio real `10.6.31.40:4207` y se leyó la flag del grupo. El servicio usa
 `fork` por conexión, por lo que los reintentos no lo dejan caído.
 
@@ -178,7 +171,7 @@ parcial a `execute_cmd + 1`. Se validó con `linux/x64/meterpreter/bind_tcp` y
 
 El contenedor no tiene salida, así que `reverse_tcp` no puede conectar con
 Metasploit. La alternativa es `bind_tcp` en el 42007 interno, pero aparece un
-problema: mientras dura la conexión de explotación, el lado servidor de esa
+problema, mientras dura la conexión de explotación, el lado servidor de esa
 conexión ya ocupa el puerto local 42007 dentro del contenedor. El stager de
 Metasploit no usa `SO_REUSEADDR`, de modo que su `bind()` falla con
 `EADDRINUSE` y `listen()` cae en un puerto efímero.
@@ -190,7 +183,7 @@ que una instalación estándar no cambia de comportamiento:
   laboratorio mata el `socat` que escucha en 42007 para liberar el puerto.
 - **`STAGER_AFTER_CLOSE`**: sube el stager pero no lo ejecuta de inmediato.
   Un vigilante espera a que la conexión de explotación se cierre y el puerto
-  quede libre; solo entonces lanza el stager.
+  quede libre, solo entonces lanza el stager.
 
 El módulo cierra la conexión y espera. El handler `bind_tcp` conecta a través
 del relay de XUBUNTU, que reenvía tanto el puerto de explotación (14207) como
@@ -221,16 +214,16 @@ flag del grupo.
 - **Caché de módulos**: `use` fallaba al arrancar `msfconsole -r` aunque el
   módulo estuviera instalado. Se resolvió con `reload_all` o borrando
   `~/.msf4/store`. Un auxiliar de comprobación antiguo abortaba `reload_all`
-  por usar `Opt::RHOST.new`; se corrigió a `OptAddress`/`OptPort`.
+  por usar `Opt::RHOST.new`, se corrigió a `OptAddress`/`OptPort`.
 - **Identificación del proceso `socat`**: `pgrep -f` podía matar el wrapper
-  en lugar del listener real. En local se usó `pgrep -x socat`; en el
+  en lugar del listener real. En local se usó `pgrep -x socat`, en el
   contenedor, `pgrep -o -u ssi07 -f TCP-LISTEN:42007` selecciona el proceso
   más antiguo, que es el listener.
 - **Efecto secundario**: matar el `socat` deja el servicio IRC caído y
   `execute.sh` no lo reinicia. Para repetir la prueba hay que reiniciar el
   contenedor o relanzar `execute.sh`.
 - **Handler único**: dentro de una misma sesión de `msfconsole`, el handler
-  `bind_tcp` solo se registra una vez por `RHOST:LPORT`; para reintentar hay
+  `bind_tcp` solo se registra una vez por `RHOST:LPORT`, para reintentar hay
   que cerrar y volver a abrir el console.
 
 ## 6. Problemas transversales y lecciones
@@ -266,8 +259,4 @@ NAT del laboratorio. La documentación recoge los comandos, las decisiones y
 los problemas, de modo que el trabajo puede reproducirse en una sesión nueva
 del laboratorio.
 
-La flag del grupo, objetivo de las partes 2 y 3, es:
 
-```text
-trabajo{fd9163b098c57555d01748e1c8838224}
-```
