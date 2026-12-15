@@ -18,7 +18,7 @@ trabajo{fd9163b098c57555d01748e1c8838224}
 ```
 
 Este documento describe la metodología, las decisiones técnicas y los
-problemas encontrados
+problemas encontrados.
 
 ## 2. Entorno y metodología
 
@@ -164,7 +164,7 @@ dos targets:
 - **Unix Command**: permite payloads `cmd/unix/*` sin subir binario.
 
 El módulo reutiliza el mismo desbordamiento de `NICK` y el mismo retorno
-parcial a `execute_cmd + 1`. Se validó con `linux/x64/meterpreter/bind_tcp` y
+parcial a `execute_cmd + 1`. Se validó con `modules/exploits/linux/x64/meterpreter/bind_tcp` y
 `reverse_tcp` en local.
 
 ### 5.2. Restricción del laboratorio
