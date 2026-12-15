@@ -68,7 +68,7 @@ void win() {
     printf(GRANA "   [!] BUFFER OVERFLOW EXITOSO - FUNCION WIN \n");
     printf(BLAU "=================================================\n" RESET);
     
-    FILE *f = fopen("/flag.txt", "r");
+    FILE *f = fopen("./flag.txt", "r");
     if (f) {
         char flag[256];
         if (fgets(flag, sizeof(flag), f) != NULL) {
